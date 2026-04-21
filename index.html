@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capítulo 12 · Pruebas χ²</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--ink:#1a1208;--paper:#faf7f2;--accent:#c8410a;--accent2:#1d4ed8;--muted:#8a7d6b;--rule:#ddd5c5;--hl:#fff8e1;--green:#166534;--red:#991b1b;--card:#fff;--mono:'IBM Plex Mono',monospace;--sans:'IBM Plex Sans',sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-weight:300;line-height:1.7;min-height:100vh}
+header{background:var(--ink);color:var(--paper);padding:3rem 2rem 2.5rem;position:relative;overflow:hidden}
+header::before{content:'χ²';position:absolute;right:-.05em;top:-.1em;font-family:'Playfair Display',serif;font-size:16rem;opacity:.05;line-height:1;pointer-events:none;user-select:none}
+.hdr-tag{font-family:var(--mono);font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin-bottom:.5rem}
+header h1{font-family:'Playfair Display',serif;font-size:clamp(1.9rem,4.5vw,3.2rem);font-weight:900;line-height:1.1;max-width:680px}
+header p{margin-top:.9rem;opacity:.65;font-size:.9rem;max-width:520px}
+nav{background:#111009;border-top:1px solid rgba(255,255,255,.07);display:flex;flex-wrap:wrap;overflow-x:auto}
+nav button{background:none;border:none;color:rgba(250,247,242,.45);cursor:pointer;font-family:var(--mono);font-size:.68rem;letter-spacing:.09em;padding:.9rem 1.3rem;text-transform:uppercase;border-bottom:2px solid transparent;transition:.2s;white-space:nowrap}
+nav button:hover{color:var(--paper)}
+nav button.active{color:var(--accent);border-bottom-color:var(--accent)}
+main{max-width:960px;margin:0 auto;padding:2.5rem 1.5rem 6rem}
+.section{display:none;animation:fi .3s ease}
+.section.active{display:block}
+@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.pg-title{font-family:'Playfair Display',serif;font-size:2rem;font-weight:700;margin-bottom:.15rem}
+.pg-sub{font-family:var(--mono);font-size:.68rem;letter-spacing:.15em;color:var(--accent);text-transform:uppercase;margin-bottom:1.75rem}
+.theory{border-left:3px solid var(--accent);background:var(--card);padding:1.5rem 1.75rem;margin:1.75rem 0;box-shadow:0 1px 6px rgba(0,0,0,.06)}
+.theory h3{font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--accent);margin-bottom:.5rem}
+.fbox{background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.95rem;padding:.9rem 1.4rem;margin:.9rem 0;display:inline-block}
+.note{background:var(--hl);border:1px solid #e6c84a;padding:.85rem 1.1rem;margin:.85rem 0;font-size:.88rem}
+.note strong{color:var(--accent)}
+.scard{background:var(--card);border:1px solid var(--rule);padding:2rem;margin:2.25rem 0;position:relative}
+.scard::before{content:attr(data-lbl);position:absolute;top:-.6em;left:1.4rem;background:var(--accent);color:#fff;font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;padding:.14em .65em;text-transform:uppercase}
+.scard h3{font-family:'Playfair Display',serif;font-size:1.1rem;margin-bottom:.4rem}
+.prob-text{font-size:.87rem;color:var(--muted);margin-bottom:1.3rem;line-height:1.6}
+.ig{margin-bottom:1rem}
+label{display:block;font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.28rem}
+input[type=number],input[type=text],select,textarea{width:100%;border:1px solid var(--rule);background:var(--paper);padding:.52rem .8rem;font-family:var(--mono);font-size:.88rem;color:var(--ink);outline:none;transition:border-color .2s;border-radius:0}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:.75rem}
+.tbl-wrap{overflow-x:auto;margin:.75rem 0}
+table.tinput{border-collapse:collapse;width:100%;font-size:.83rem}
+table.tinput th{background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.65rem;letter-spacing:.08em;padding:.42rem .6rem;text-align:center}
+table.tinput td{border:1px solid var(--rule);padding:.25rem .35rem}
+table.tinput td input{border:none;background:transparent;width:100%;text-align:center;font-family:var(--mono);font-size:.83rem;padding:.15rem}
+table.tinput td input:focus{outline:1px solid var(--accent2);background:#f0f7ff}
+table.tinput td.row-head{background:#f5f0e8;font-family:var(--mono);font-size:.72rem;text-align:center;color:var(--muted);padding:.3rem .5rem}
+.btn{background:var(--accent);border:none;color:#fff;cursor:pointer;font-family:var(--mono);font-size:.72rem;letter-spacing:.1em;padding:.62rem 1.45rem;text-transform:uppercase;transition:background .2s;margin-top:.5rem;display:inline-block}
+.btn:hover{background:#a03208}
+.btn.sec{background:transparent;border:1px solid var(--accent);color:var(--accent);margin-left:.5rem}
+.btn.sec:hover{background:var(--accent);color:#fff}
+.btn.blue{background:var(--accent2)}
+.btn.blue:hover{background:#1338a0}
+.rbox{margin-top:1.5rem;border-top:1px dashed var(--rule);padding-top:1.25rem;display:none}
+.rbox.show{display:block;animation:fi .25s ease}
+.stat-row{display:flex;flex-wrap:wrap;gap:.85rem;margin:.75rem 0}
+.stat{background:var(--paper);border:1px solid var(--rule);padding:.55rem 1rem;min-width:130px}
+.stat .v{font-family:var(--mono);font-size:1.2rem;font-weight:600;color:var(--accent2)}
+.stat .l{font-family:var(--mono);font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:.05rem}
+.verdict{padding:.75rem 1.1rem;font-family:var(--mono);font-size:.82rem;margin-top:.75rem}
+.verdict.R{background:#fef2f2;border-left:3px solid var(--red);color:var(--red)}
+.verdict.F{background:#f0fdf4;border-left:3px solid var(--green);color:var(--green)}
+ol.steps{margin:.85rem 0;padding-left:0;list-style:none;counter-reset:s}
+ol.steps li{counter-increment:s;padding:.48rem 0 .48rem 2.4rem;position:relative;font-size:.87rem;border-bottom:1px solid var(--rule)}
+ol.steps li:last-child{border-bottom:none}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:.48rem;background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.62rem;width:1.55rem;height:1.55rem;display:flex;align-items:center;justify-content:center}
+table.ct{border-collapse:collapse;width:100%;font-size:.82rem;margin:.85rem 0}
+table.ct th{background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.63rem;letter-spacing:.07em;padding:.45rem .7rem;text-align:center}
+table.ct td{border:1px solid var(--rule);padding:.38rem .7rem;text-align:center;font-family:var(--mono);font-size:.82rem}
+table.ct td.exp{color:var(--accent2);font-size:.72rem}
+table.ct td.tot{background:#f0ece4;font-weight:600}
+table.ct td.rh{background:#f5f0e8;font-family:var(--mono);font-size:.72rem;color:var(--muted);text-align:left;padding-left:.9rem}
+.chart-wrap{background:var(--card);border:1px solid var(--rule);padding:1.25rem;margin:1.25rem 0}
+.chart-wrap h4{font-family:var(--mono);font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:.85rem}
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin:1.25rem 0}
+.chart-grid .chart-wrap{margin:0}
+canvas{max-height:260px}
+table.ctbl{border-collapse:collapse;width:100%;font-size:.8rem}
+table.ctbl th{background:var(--ink);color:var(--paper);font-family:var(--mono);font-size:.65rem;padding:.4rem .7rem;text-align:center}
+table.ctbl td{border:1px solid var(--rule);padding:.35rem .7rem;text-align:center;font-family:var(--mono)}
+table.ctbl tr.hl td{background:var(--hl);font-weight:600}
+.pval-bar{margin:1rem 0}
+.pval-bar-label{font-family:var(--mono);font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:.35rem;display:flex;justify-content:space-between}
+.pval-track{height:10px;background:#e8e2d8;position:relative}
+.pval-fill{height:100%;background:var(--accent);transition:width .6s ease}
+.alpha-line{position:absolute;top:-4px;width:2px;height:18px;background:var(--accent2)}
+@media(max-width:640px){.g2,.g3,.g4,.chart-grid{grid-template-columns:1fr}header::before{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-tag">Estadística · Capítulo 12</div>
+  <h1>Pruebas de Bondad de Ajuste e Independencia</h1>
+  <p>Cuaderno interactivo con teoría, solvers generales, visualizaciones y todos los ejemplos del capítulo.</p>
+</header>
+<nav id="nav">
+  <button class="active" data-tab="teoria">Teoría</button>
+  <button data-tab="bondad">Bondad de Ajuste</button>
+  <button data-tab="independencia">Independencia</button>
+  <button data-tab="ejemplos">Ejemplos del Libro</button>
+  <button data-tab="tabla">Tabla χ²</button>
+</nav>
+<main>
+
+<!-- TEORÍA -->
+<div class="section active" id="teoria">
+  <div class="pg-title">Marco Teórico</div>
+  <div class="pg-sub">Distribución Chi-Cuadrada · Fórmulas · Supuestos</div>
+  <div class="theory">
+    <h3>12.1 — Prueba de Bondad de Ajuste (Población Multinomial)</h3>
+    <p>Contrasta si las frecuencias observadas en <em>k</em> categorías coinciden con las proporciones hipotéticas especificadas en H₀.</p>
+    <div class="fbox">χ² = Σᵢ₌₁ᵏ (fᵢ − eᵢ)² / eᵢ &nbsp;&nbsp;[Ec. 12.1]</div>
+    <ul style="font-size:.87rem;margin:.5rem 0 .5rem 1.2rem">
+      <li><strong>fᵢ</strong> = frecuencia observada en categoría i</li>
+      <li><strong>eᵢ</strong> = n · pᵢ &nbsp;(frecuencia esperada bajo H₀)</li>
+      <li><strong>k</strong> = número de categorías, &nbsp;<strong>n</strong> = tamaño de la muestra</li>
+    </ul>
+    <div class="note"><strong>Grados de libertad:</strong> gl = k − 1 &nbsp;|&nbsp; <strong>Requisito:</strong> eᵢ ≥ 5 en todas las categorías &nbsp;|&nbsp; <strong>Cola:</strong> siempre superior</div>
+  </div>
+  <div class="theory">
+    <h3>12.2 — Prueba de Independencia (Tabla de Contingencia n × m)</h3>
+    <p>Determina si dos variables categóricas son independientes entre sí.</p>
+    <div class="fbox">eᵢⱼ = (Total fila i)(Total columna j) / n &nbsp;&nbsp;&nbsp;[Ec. 12.2]</div>
+    <div class="fbox">χ² = ΣᵢΣⱼ (fᵢⱼ − eᵢⱼ)² / eᵢⱼ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;[Ec. 12.3]</div>
+    <div class="note"><strong>Grados de libertad:</strong> gl = (n−1)(m−1) &nbsp;|&nbsp; <strong>Requisito:</strong> eᵢⱼ ≥ 5 en todas las celdas &nbsp;|&nbsp; <strong>Cola:</strong> siempre superior</div>
+  </div>
+  <div class="theory" style="border-color:var(--accent2)">
+    <h3 style="color:var(--accent2)">Regla de Rechazo</h3>
+    <p style="font-size:.87rem"><strong>Método del valor-p:</strong> Rechazar H₀ si valor-p ≤ α</p>
+    <p style="font-size:.87rem"><strong>Método del valor crítico:</strong> Rechazar H₀ si χ² ≥ χ²<sub>α</sub></p>
+    <p style="font-size:.87rem;margin-top:.5rem">La prueba de independencia sigue el mismo procedimiento que la bondad de ajuste, comparando frecuencias observadas y esperadas.</p>
+  </div>
+</div>
+
+<!-- BONDAD DE AJUSTE -->
+<div class="section" id="bondad">
+  <div class="pg-title">Bondad de Ajuste</div>
+  <div class="pg-sub">Solver General · Población Multinomial</div>
+  <div class="scard" data-lbl="Solver General">
+    <h3>Prueba χ² de Bondad de Ajuste</h3>
+    <p class="prob-text">Ingresa el número de categorías, las proporciones hipotéticas p₀ y las frecuencias observadas. Las proporciones deben sumar 1.00.</p>
+    <div class="g2">
+      <div class="ig"><label>Número de categorías (k)</label>
+        <select id="bk" onchange="buildBondadTable()">
+          <option value="2">2</option><option value="3" selected>3</option>
+          <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+        </select>
+      </div>
+      <div class="ig"><label>Nivel de significancia (α)</label>
+        <select id="balpha">
+          <option value="0.10">0.10</option><option value="0.05" selected>0.05</option>
+          <option value="0.025">0.025</option><option value="0.01">0.01</option>
+        </select>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table class="tinput" id="btable">
+        <thead><tr><th>#</th><th>Nombre (opcional)</th><th>Proporción H₀ (pᵢ)</th><th>Frecuencia Observada (fᵢ)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button class="btn" onclick="solveBondad()">Calcular χ²</button>
+    <button class="btn sec" onclick="resetBondad()">Limpiar</button>
+    <div class="rbox" id="br">
+      <div class="stat-row" id="bstats"></div>
+      <div id="bpbar"></div>
+      <div id="bverdict"></div>
+      <ol class="steps" id="bsteps"></ol>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Frecuencias observadas vs esperadas</h4><canvas id="bc1"></canvas></div>
+        <div class="chart-wrap"><h4>Contribución de cada categoría a χ²</h4><canvas id="bc2"></canvas></div>
+      </div>
+      <div class="chart-wrap"><h4>Distribución χ² con región de rechazo</h4><canvas id="bc3" style="max-height:210px"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- INDEPENDENCIA -->
+<div class="section" id="independencia">
+  <div class="pg-title">Prueba de Independencia</div>
+  <div class="pg-sub">Tabla de Contingencia · Solver General</div>
+  <div class="scard" data-lbl="Solver General">
+    <h3>Prueba χ² de Independencia</h3>
+    <p class="prob-text">Define el tamaño de la tabla, etiqueta filas y columnas, ingresa las frecuencias observadas en cada celda.</p>
+    <div class="g3">
+      <div class="ig"><label>Filas</label>
+        <select id="irows" onchange="buildIndTable()">
+          <option value="2" selected>2</option><option value="3">3</option><option value="4">4</option>
+        </select>
+      </div>
+      <div class="ig"><label>Columnas</label>
+        <select id="icols" onchange="buildIndTable()">
+          <option value="2">2</option><option value="3" selected>3</option><option value="4">4</option>
+        </select>
+      </div>
+      <div class="ig"><label>Nivel de significancia (α)</label>
+        <select id="ialpha">
+          <option value="0.10">0.10</option><option value="0.05" selected>0.05</option>
+          <option value="0.025">0.025</option><option value="0.01">0.01</option>
+        </select>
+      </div>
+    </div>
+    <div class="tbl-wrap"><table class="tinput" id="itable"><thead><tr></tr></thead><tbody></tbody></table></div>
+    <button class="btn" onclick="solveInd()">Calcular χ²</button>
+    <button class="btn sec" onclick="resetInd()">Limpiar</button>
+    <div class="rbox" id="ir">
+      <div class="stat-row" id="istats"></div>
+      <div id="ipbar"></div>
+      <div id="iverdict"></div>
+      <div id="ictable"></div>
+      <ol class="steps" id="isteps"></ol>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Observadas vs Esperadas por celda</h4><canvas id="ic1"></canvas></div>
+        <div class="chart-wrap"><h4>Contribución a χ² por celda</h4><canvas id="ic2"></canvas></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Distribución χ² con región de rechazo</h4><canvas id="ic3" style="max-height:210px"></canvas></div>
+        <div class="chart-wrap"><h4>Frecuencias por fila (barras apiladas)</h4><canvas id="ic4" style="max-height:210px"></canvas></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EJEMPLOS -->
+<div class="section" id="ejemplos">
+  <div class="pg-title">Ejemplos del Libro</div>
+  <div class="pg-sub">Scott Marketing · Alber's Brewery · Ejercicios Cap. 12</div>
+
+  <div class="scard" data-lbl="Ejemplo 12.1 · p.474">
+    <h3>Scott Marketing Research — Participación de Mercado</h3>
+    <p class="prob-text">H₀: p_A=0.30, p_B=0.50, p_C=0.20. Muestra n=200: A=48, B=98, C=54. ¿El nuevo producto de C modificó la participación? α=0.05.</p>
+    <button class="btn blue" onclick="loadEx('ex1r','bondad',{categories:['Empresa A','Empresa B','Empresa C (nuevo)'],ps:[0.30,0.50,0.20],f:[48,98,54],n:200,alpha:0.05})">Resolver con visualización</button>
+    <div class="rbox" id="ex1r"></div>
+  </div>
+
+  <div class="scard" data-lbl="Ejemplo 12.2 · p.479">
+    <h3>Alber's Brewery — Preferencia de Cerveza vs Género</h3>
+    <p class="prob-text">Tabla 2×3. Hombre: Ligera=20, Clara=40, Oscura=20. Mujer: Ligera=30, Clara=30, Oscura=10. n=150. ¿Preferencia independiente del género? α=0.05.</p>
+    <button class="btn blue" onclick="loadEx('ex2r','independencia',{rowNames:['Hombre','Mujer'],colNames:['Ligera','Clara','Oscura'],f:[[20,40,20],[30,30,10]],alpha:0.05})">Resolver con visualización</button>
+    <div class="rbox" id="ex2r"></div>
+  </div>
+
+  <div class="scard" data-lbl="Ejercicio 7 · p.479">
+    <h3>Shareholder Scoreboard (WSJ) — 5 Grupos Iguales</h3>
+    <p class="prob-text">H₀: cada grupo tiene 20%. Muestra n=60 de empresas grandes: A=5, B=8, C=15, D=20, E=12. ¿Difiere del Scoreboard? α=0.05.</p>
+    <button class="btn blue" onclick="loadEx('ex7r','bondad',{categories:['A (top 20%)','B','C','D','E (bot 20%)'],ps:[0.20,0.20,0.20,0.20,0.20],f:[5,8,15,20,12],n:60,alpha:0.05})">Resolver con visualización</button>
+    <div class="rbox" id="ex7r"></div>
+  </div>
+
+  <div class="scard" data-lbl="Ejercicio 8 · p.479">
+    <h3>Evaluación: Aerolíneas vs Compañías Telefónicas</h3>
+    <p class="prob-text">Referencia aerolíneas: Excelente 3%, Bueno 28%, Aceptable 45%, Malo 24%. Telefónicas (n=400): 24, 124, 172, 80. ¿Distribución diferente? α=0.01.</p>
+    <button class="btn blue" onclick="loadEx('ex8r','bondad',{categories:['Excelente','Bueno','Aceptable','Malo'],ps:[0.03,0.28,0.45,0.24],f:[24,124,172,80],n:400,alpha:0.01})">Resolver con visualización</button>
+    <div class="rbox" id="ex8r"></div>
+  </div>
+
+  <div class="scard" data-lbl="Ejercicio 9 · p.483">
+    <h3>Tabla de Contingencia 2×3 — Métodos</h3>
+    <p class="prob-text">Variable fila (P/Q) × Variable columna (A/B/C). P: A=20, B=44, C=50 | Q: A=30, B=26, C=30. n=200. Prueba χ², α=0.05.</p>
+    <button class="btn blue" onclick="loadEx('ex9r','independencia',{rowNames:['P','Q'],colNames:['A','B','C'],f:[[20,44,50],[30,26,30]],alpha:0.05})">Resolver con visualización</button>
+    <div class="rbox" id="ex9r"></div>
+  </div>
+
+  <div class="scard" data-lbl="Caso Práctico · p.473">
+    <h3>United Way — Percepción de Gastos Administrativos</h3>
+    <p class="prob-text">H₀: percepción de gastos (≤10%, 11-20%, ≥21%) es independiente de la ocupación (profesional, servicio, trabajador general). Prueba de independencia con tabla 3×3.</p>
+    <button class="btn blue" onclick="loadEx('uwr','independencia',{rowNames:['≤10%','11-20%','≥21%'],colNames:['Profesional','Servicio','Trabajador gral'],f:[[45,30,25],[20,35,20],[15,25,65]],alpha:0.05})">Cargar datos ilustrativos</button>
+    <div class="rbox" id="uwr"></div>
+  </div>
+</div>
+
+<!-- TABLA χ² -->
+<div class="section" id="tabla">
+  <div class="pg-title">Tabla de Distribución χ²</div>
+  <div class="pg-sub">Valores críticos cola superior · gl = 1 a 30</div>
+  <div class="g2" style="margin-bottom:1.25rem">
+    <div class="ig"><label>Resaltar grados de libertad</label>
+      <input type="number" id="tgl" min="1" max="30" value="2" oninput="renderChiTable()">
+    </div>
+    <div class="ig"><label>Resaltar α</label>
+      <select id="talpha" onchange="renderChiTable()">
+        <option value="0.10">0.10</option><option value="0.05" selected>0.05</option>
+        <option value="0.025">0.025</option><option value="0.01">0.01</option><option value="0.005">0.005</option>
+      </select>
+    </div>
+  </div>
+  <div class="tbl-wrap"><table class="ctbl" id="chitbl"></table></div>
+  <div class="chart-wrap" style="margin-top:1.75rem">
+    <h4>Curva χ² interactiva — ingresa gl y valor observado</h4>
+    <div class="g3" style="margin-bottom:1rem">
+      <div class="ig"><label>Grados de libertad</label><input type="number" id="vgl" value="2" min="1" max="30" oninput="updateChiCurve()"></div>
+      <div class="ig"><label>χ² observado</label><input type="number" id="vchi" value="6.12" step="0.01" oninput="updateChiCurve()"></div>
+      <div class="ig"><label>α</label>
+        <select id="valpha" onchange="updateChiCurve()">
+          <option value="0.10">0.10</option><option value="0.05" selected>0.05</option>
+          <option value="0.025">0.025</option><option value="0.01">0.01</option>
+        </select>
+      </div>
+    </div>
+    <canvas id="chiCurve" style="max-height:240px"></canvas>
+    <div id="curveStats" class="stat-row" style="margin-top:.75rem"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+// ===================== MATH =====================
+function gammaln(x){
+  const c=[76.18009172947146,-86.50532032941677,24.01409824083091,-1.231739572450155,.1208650973866179e-2,-.5395239384953e-5];
+  let y=x,tmp=x+5.5;tmp-=(x+.5)*Math.log(tmp);
+  let s=1.000000000190015;
+  for(let j=0;j<6;j++)s+=c[j]/++y;
+  return -tmp+Math.log(2.5066282746310005*s/x);
+}
+function gammainc(x,a){
+  if(x<=0||a<=0)return 0;
+  if(x<a+1){
+    let ap=a,del=1/a,sum=del;
+    for(let i=0;i<300;i++){ap++;del*=x/ap;sum+=del;if(Math.abs(del)<Math.abs(sum)*1e-12)break}
+    return sum*Math.exp(-x+a*Math.log(x)-gammaln(a));
+  }else{
+    let b=x+1-a,c2=1e30,d=1/b,h=d;
+    for(let i=1;i<=300;i++){
+      let an=-i*(i-a),b2=b+2*i;d=an*d+b2;if(Math.abs(d)<1e-30)d=1e-30;
+      c2=b2+an/c2;if(Math.abs(c2)<1e-30)c2=1e-30;d=1/d;let del=d*c2;h*=del;
+      if(Math.abs(del-1)<1e-12)break;
+    }
+    return 1-Math.exp(-x+a*Math.log(x)-gammaln(a))*h;
+  }
+}
+function chiPval(chi2,df){return 1-gammainc(chi2/2,df/2)}
+function chiInv(p,df){
+  let lo=1e-9,hi=200,mid;
+  for(let i=0;i<90;i++){mid=(lo+hi)/2;chiPval(mid,df)>p?lo=mid:hi=mid}
+  return mid;
+}
+function chiPDF(x,k){
+  if(x<=0)return 0;
+  return Math.exp((k/2-1)*Math.log(x)-x/2-(k/2)*Math.log(2)-gammaln(k/2));
+}
+
+const COLORS=['#c8410a','#1d4ed8','#166534','#7c3aed','#0f766e','#b45309','#be185d'];
+const COLORSLT=['rgba(200,65,10,.18)','rgba(29,78,216,.18)','rgba(22,101,52,.18)','rgba(124,58,237,.18)','rgba(15,118,110,.18)'];
+
+// ===================== UTILITIES =====================
+function $(id){return document.getElementById(id)}
+
+function pvalBar(cid,pval,alpha){
+  const c=$(cid);if(!c)return;
+  const pct=Math.min(pval,1)*100;
+  c.innerHTML=`<div class="pval-bar">
+    <div class="pval-bar-label"><span>Valor-p = <strong>${pval.toFixed(4)}</strong></span><span>α = ${alpha}</span></div>
+    <div class="pval-track"><div class="pval-fill" style="width:${pct.toFixed(1)}%"></div>
+    <div class="alpha-line" style="left:${(alpha*100).toFixed(1)}%"></div></div>
+  </div>`;
+}
+
+function drawCurve(canvasId,df,chiObs,alpha){
+  const canvas=$(canvasId);if(!canvas)return;
+  if(canvas._cht){try{canvas._cht.destroy()}catch(e){}}
+  const maxX=Math.max(chiObs*1.65,chiInv(0.005,df)*1.5,18);
+  const N=250,xs=[],yN=[],yR=[];
+  const crit=chiInv(alpha,df);
+  for(let i=0;i<=N;i++){
+    const x=maxX*i/N;
+    xs.push(+x.toFixed(3));
+    const y=chiPDF(x,df);
+    yN.push(x<crit?+y.toFixed(7):null);
+    yR.push(x>=crit?+y.toFixed(7):null);
+  }
+  canvas._cht=new Chart(canvas,{type:'line',data:{labels:xs,datasets:[
+    {label:'No rechazo',data:yN,fill:true,borderColor:'#1d4ed8',backgroundColor:'rgba(29,78,216,.1)',pointRadius:0,borderWidth:1.5,spanGaps:false},
+    {label:`Rechazo (α=${alpha})`,data:yR,fill:true,borderColor:'#c8410a',backgroundColor:'rgba(200,65,10,.22)',pointRadius:0,borderWidth:1.5,spanGaps:false}
+  ]},options:{responsive:true,maintainAspectRatio:true,
+    plugins:{legend:{labels:{font:{family:"'IBM Plex Mono'",size:10},boxWidth:12}}},
+    scales:{x:{ticks:{maxTicksLimit:10,font:{size:9}},title:{display:true,text:'χ²',font:{size:11}}},
+            y:{ticks:{font:{size:9}},title:{display:true,text:'Densidad',font:{size:11}}}}}});
+  // overlay lines
+  const orig=canvas._cht.draw.bind(canvas._cht);
+  canvas._cht.draw=function(){
+    orig();
+    const ch=canvas._cht,ctx=ch.ctx,xa=ch.scales.x,ya=ch.scales.y;
+    function vline(xv,color,label,yoff){
+      const px=xa.getPixelForValue(xv);
+      ctx.save();ctx.beginPath();ctx.moveTo(px,ya.top);ctx.lineTo(px,ya.bottom);
+      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.setLineDash([5,3]);ctx.stroke();
+      ctx.fillStyle=color;ctx.font="9px 'IBM Plex Mono'";ctx.fillText(label,px+3,ya.top+yoff);
+      ctx.restore();
+    }
+    vline(chiObs,'#c8410a','χ²='+chiObs.toFixed(2),13);
+    vline(crit,'#1d4ed8','χ²α='+crit.toFixed(2),26);
+  };
+}
+
+// ===================== BONDAD TABLE BUILD =====================
+function buildBondadTable(){
+  const k=parseInt($('bk').value);
+  const nm=['A','B','C','D','E','F'];
+  const tb=$('btable').querySelector('tbody');
+  tb.innerHTML='';
+  for(let i=0;i<k;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="row-head">${i+1}</td>
+      <td><input type="text" id="bn${i}" value="${nm[i]}"></td>
+      <td><input type="number" step="0.0001" min="0" max="1" id="bp${i}" value="${+(1/k).toFixed(4)}"></td>
+      <td><input type="number" min="0" id="bf${i}" value="0"></td>`;
+    tb.appendChild(tr);
+  }
+  $('br').classList.remove('show');
+}
+function resetBondad(){buildBondadTable()}
+
+// ===================== BONDAD SOLVER =====================
+let bChts=[];
+function solveBondad(){
+  const k=parseInt($('bk').value);
+  const alpha=parseFloat($('balpha').value);
+  const ps=[],fs=[],names=[];
+  let sumP=0,n=0;
+  for(let i=0;i<k;i++){
+    const p=parseFloat($('bp'+i).value)||0,f=parseInt($('bf'+i).value)||0,nm=$('bn'+i).value||'Cat'+(i+1);
+    ps.push(p);fs.push(f);names.push(nm);sumP+=p;n+=f;
+  }
+  if(Math.abs(sumP-1)>0.015){alert('Las proporciones deben sumar 1.00 (suma: '+sumP.toFixed(4)+')');return}
+  if(n===0){alert('Ingresa frecuencias observadas');return}
+  const es=ps.map(p=>p*n);
+  const contribs=[],badE=[];
+  let chi2=0;
+  for(let i=0;i<k;i++){
+    const c=(fs[i]-es[i])**2/es[i];
+    contribs.push(c);chi2+=c;
+    if(es[i]<5)badE.push(names[i]);
+  }
+  const df=k-1,pval=chiPval(chi2,df),crit=chiInv(alpha,df),reject=pval<=alpha;
+  const rb=$('br');rb.classList.add('show');
+
+  $('bstats').innerHTML=[
+    {v:chi2.toFixed(4),l:'χ² observado'},{v:df,l:'Grados libertad'},
+    {v:pval.toFixed(4),l:'Valor-p'},{v:crit.toFixed(4),l:`χ²α (α=${alpha})`},{v:n,l:'n total'}
+  ].map(s=>`<div class="stat"><div class="v">${s.v}</div><div class="l">${s.l}</div></div>`).join('');
+
+  pvalBar('bpbar',pval,alpha);
+
+  $('bverdict').innerHTML=`<div class="verdict ${reject?'R':'F'}">
+    ${reject?`✗ Rechazar H₀: χ²=${chi2.toFixed(3)} ≥ χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)} ≤ α=${alpha}.`
+            :`✓ No rechazar H₀: χ²=${chi2.toFixed(3)} < χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)} > α=${alpha}.`}
+    ${badE.length?`<br>⚠ Frecuencia esperada < 5 en: ${badE.join(', ')}. Considere combinar categorías.`:''}
+  </div>`;
+
+  $('bsteps').innerHTML=`
+    <li><strong>H₀:</strong> ${names.map((nm,i)=>`p(${nm})=${ps[i]}`).join(', ')} &nbsp;|&nbsp; <strong>Hₐ:</strong> alguna proporción difiere</li>
+    <li>n = ${n}, α = ${alpha}, gl = k−1 = ${df}</li>
+    <li>Frec. esperadas: ${es.map((e,i)=>`e(${names[i]})=${e.toFixed(2)}`).join(', ')}</li>
+    <li>Contribuciones: ${contribs.map((c,i)=>`(${fs[i]}−${es[i].toFixed(2)})²/${es[i].toFixed(2)} = ${c.toFixed(4)}`).join(' + ')}</li>
+    <li>χ² = ${contribs.map(c=>c.toFixed(4)).join(' + ')} = <strong>${chi2.toFixed(4)}</strong></li>
+    <li>χ²α(${alpha},${df}) = ${crit.toFixed(4)}, &nbsp;valor-p = P(χ²(${df}) ≥ ${chi2.toFixed(3)}) = <strong>${pval.toFixed(4)}</strong></li>
+    <li class="verdict ${reject?'R':'F'}" style="padding-left:2.4rem">${reject?'Rechazar H₀ — evidencia de que proporciones difieren de H₀':'No rechazar H₀ — sin evidencia suficiente'}</li>`;
+
+  bChts.forEach(c=>{try{c.destroy()}catch(e){}});bChts=[];
+  setTimeout(()=>{
+    const c1=$('bc1');if(c1._cht)c1._cht.destroy();
+    c1._cht=new Chart(c1,{type:'bar',data:{labels:names,datasets:[
+      {label:'Observada',data:fs,backgroundColor:names.map((_,i)=>COLORS[i%COLORS.length]),borderWidth:0},
+      {label:'Esperada',data:es.map(e=>+e.toFixed(3)),backgroundColor:names.map((_,i)=>COLORSLT[i%COLORSLT.length]),borderColor:names.map((_,i)=>COLORS[i%COLORS.length]),borderWidth:2}
+    ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+
+    const c2=$('bc2');if(c2._cht)c2._cht.destroy();
+    c2._cht=new Chart(c2,{type:'bar',data:{labels:names,datasets:[
+      {label:'(f−e)²/e',data:contribs.map(c=>+c.toFixed(4)),backgroundColor:contribs.map(c=>c>1?'rgba(200,65,10,.8)':'rgba(200,65,10,.35)'),borderWidth:0}
+    ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+
+    drawCurve('bc3',df,chi2,alpha);
+    bChts=[c1._cht,c2._cht];
+  },80);
+}
+
+// ===================== IND TABLE BUILD =====================
+function buildIndTable(){
+  const rows=parseInt($('irows').value),cols=parseInt($('icols').value);
+  const rN=['Fila 1','Fila 2','Fila 3','Fila 4'],cN=['Col A','Col B','Col C','Col D'];
+  const tbl=$('itable'),thead=tbl.querySelector('thead tr'),tbody=tbl.querySelector('tbody');
+  thead.innerHTML='<th></th>';
+  for(let j=0;j<cols;j++)thead.innerHTML+=`<th><input type="text" id="ih${j}" value="${cN[j]}" style="color:#fff;background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.3);text-align:center;font-size:.63rem;letter-spacing:.06em;width:80px"></th>`;
+  thead.innerHTML+='<th>Total</th>';
+  tbody.innerHTML='';
+  for(let i=0;i<rows;i++){
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="row-head"><input type="text" id="irn${i}" value="${rN[i]}" style="background:transparent;border:none;border-bottom:1px solid var(--rule);font-size:.72rem;width:70px;text-align:center"></td>`;
+    for(let j=0;j<cols;j++)tr.innerHTML+=`<td><input type="number" min="0" id="if${i}_${j}" value="0"></td>`;
+    tr.innerHTML+=`<td class="row-head" id="irt${i}">—</td>`;
+    tbody.appendChild(tr);
+  }
+  const tf=document.createElement('tr');
+  tf.innerHTML='<td class="row-head">Total</td>';
+  for(let j=0;j<cols;j++)tf.innerHTML+=`<td class="row-head" id="ict${j}">—</td>`;
+  tf.innerHTML+=`<td class="row-head" id="ign">—</td>`;
+  tbody.appendChild(tf);
+  $('ir').classList.remove('show');
+}
+function resetInd(){buildIndTable()}
+
+// ===================== IND SOLVER =====================
+let iChts=[];
+function solveInd(){
+  const rows=parseInt($('irows').value),cols=parseInt($('icols').value),alpha=parseFloat($('ialpha').value);
+  const rNames=[],cNames=[],f=[];
+  for(let i=0;i<rows;i++)rNames.push($('irn'+i)?$('irn'+i).value:'R'+(i+1));
+  for(let j=0;j<cols;j++)cNames.push($('ih'+j)?$('ih'+j).value:'C'+(j+1));
+  for(let i=0;i<rows;i++){f.push([]);for(let j=0;j<cols;j++)f[i].push(parseInt($('if'+i+'_'+j).value)||0)}
+  _solveInd(f,rNames,cNames,alpha,'ir','ipbar','iverdict','ictable','isteps','ic1','ic2','ic3','ic4');
+}
+
+function _solveInd(f,rNames,cNames,alpha,rid,pbarid,verdid,ctid,stepsid,c1id,c2id,c3id,c4id){
+  const rows=f.length,cols=f[0].length;
+  const rowTot=f.map(r=>r.reduce((a,b)=>a+b,0));
+  const colTot=[];for(let j=0;j<cols;j++){let s=0;for(let i=0;i<rows;i++)s+=f[i][j];colTot.push(s)}
+  const n=rowTot.reduce((a,b)=>a+b,0);
+  if(n===0){alert('Ingresa frecuencias');return}
+  if($(rid)){for(let i=0;i<rows;i++)if($('irt'+i))$('irt'+i).textContent=rowTot[i];
+    for(let j=0;j<cols;j++)if($('ict'+j))$('ict'+j).textContent=colTot[j];
+    if($('ign'))$('ign').textContent=n;}
+  const e=[];let chi2=0;const contribs=[],cellLbls=[],obsA=[],expA=[];
+  for(let i=0;i<rows;i++){e.push([]);for(let j=0;j<cols;j++){
+    const eij=rowTot[i]*colTot[j]/n;e[i].push(eij);
+    const c=(f[i][j]-eij)**2/eij;contribs.push(+c.toFixed(4));chi2+=c;
+    cellLbls.push(rNames[i]+'/'+cNames[j]);obsA.push(f[i][j]);expA.push(+eij.toFixed(2));
+  }}
+  const df=(rows-1)*(cols-1),pval=chiPval(chi2,df),crit=chiInv(alpha,df),reject=pval<=alpha;
+
+  const rb=$(rid);if(rb)rb.classList.add('show');
+
+  const statsEl=$(rid==='ir'?'istats':rid+'_stats');
+  if(statsEl)statsEl.innerHTML=[
+    {v:chi2.toFixed(4),l:'χ²'},{v:df,l:`gl=(${rows}-1)(${cols}-1)`},
+    {v:pval.toFixed(4),l:'Valor-p'},{v:crit.toFixed(4),l:`χ²α`},{v:n,l:'n'}
+  ].map(s=>`<div class="stat"><div class="v">${s.v}</div><div class="l">${s.l}</div></div>`).join('');
+
+  pvalBar(pbarid,pval,alpha);
+
+  const vd=$(verdid);
+  if(vd)vd.innerHTML=`<div class="verdict ${reject?'R':'F'}">
+    ${reject?`✗ Rechazar H₀: las variables NO son independientes. χ²=${chi2.toFixed(3)} ≥ χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)}`
+            :`✓ No rechazar H₀: sin evidencia de dependencia. χ²=${chi2.toFixed(3)} < χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)}`}
+  </div>`;
+
+  // CT display
+  let ctH=`<div class="tbl-wrap"><table class="ct"><thead><tr><th></th>`;
+  for(let j=0;j<cols;j++)ctH+=`<th>${cNames[j]}</th>`;
+  ctH+=`<th>Total</th></tr></thead><tbody>`;
+  for(let i=0;i<rows;i++){
+    ctH+=`<tr><td class="rh">${rNames[i]}</td>`;
+    for(let j=0;j<cols;j++)ctH+=`<td><div>${f[i][j]}</div><div class="exp">e=${e[i][j].toFixed(2)}</div></td>`;
+    ctH+=`<td class="tot">${rowTot[i]}</td></tr>`;
+  }
+  ctH+=`<tr><td class="rh">Total</td>`;
+  for(let j=0;j<cols;j++)ctH+=`<td class="tot">${colTot[j]}</td>`;
+  ctH+=`<td class="tot">${n}</td></tr></tbody></table></div>`;
+  const ct=$(ctid);if(ct)ct.innerHTML=ctH;
+
+  // Steps
+  const stEl=$(stepsid);
+  if(stEl)stEl.innerHTML=`
+    <li>H₀: las dos variables son independientes &nbsp;|&nbsp; Hₐ: NO son independientes</li>
+    <li>Tabla ${rows}×${cols}, n=${n}, α=${alpha}, gl=(${rows}−1)(${cols}−1)=${df}</li>
+    <li>Frec. esperadas: ${cellLbls.map((l,i)=>l+': '+expA[i]).join(' | ')}</li>
+    <li>Contribuciones: ${cellLbls.map((l,i)=>l+': '+contribs[i]).join(' | ')}</li>
+    <li>χ² = <strong>${chi2.toFixed(4)}</strong></li>
+    <li>χ²α(${alpha},${df}) = ${crit.toFixed(4)}, &nbsp;valor-p = <strong>${pval.toFixed(4)}</strong></li>
+    <li class="verdict ${reject?'R':'F'}" style="padding-left:2.4rem">${reject?'Rechazar H₀':'No rechazar H₀'}</li>`;
+
+  setTimeout(()=>{
+    const ca=$(c1id);if(ca){if(ca._cht)try{ca._cht.destroy()}catch(e){}
+      ca._cht=new Chart(ca,{type:'bar',data:{labels:cellLbls,datasets:[
+        {label:'Observada',data:obsA,backgroundColor:'rgba(200,65,10,.75)',borderWidth:0},
+        {label:'Esperada',data:expA,backgroundColor:'rgba(29,78,216,.3)',borderColor:'#1d4ed8',borderWidth:2}
+      ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{ticks:{font:{size:10}}}}}});}
+
+    const cb=$(c2id);if(cb){if(cb._cht)try{cb._cht.destroy()}catch(e){}
+      cb._cht=new Chart(cb,{type:'bar',data:{labels:cellLbls,datasets:[
+        {label:'(f−e)²/e',data:contribs,backgroundColor:contribs.map(c=>c>1.5?'rgba(200,65,10,.85)':'rgba(200,65,10,.35)'),borderWidth:0}
+      ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{ticks:{font:{size:10}}}}}});}
+
+    drawCurve(c3id,df,chi2,alpha);
+
+    // Stacked
+    const cc=$(c4id);if(cc){if(cc._cht)try{cc._cht.destroy()}catch(e){}
+      cc._cht=new Chart(cc,{type:'bar',data:{labels:rNames,datasets:cNames.map((cn,j)=>({
+        label:cn,data:f.map(row=>row[j]),backgroundColor:COLORS[j%COLORS.length],borderWidth:0
+      }))},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},
+        scales:{x:{stacked:true,ticks:{font:{size:10}}},y:{stacked:true,ticks:{font:{size:10}}}}}});}
+  },100);
+}
+
+// ===================== EXAMPLES LOADER =====================
+function loadEx(cid,type,cfg){
+  const div=$(cid);div.classList.add('show');div.innerHTML='';
+
+  if(type==='bondad'){
+    const {categories,ps,f,n,alpha}=cfg;
+    const k=categories.length;
+    const es=ps.map(p=>p*n);
+    const contribs=[]; let chi2=0;
+    for(let i=0;i<k;i++){const c=(f[i]-es[i])**2/es[i];contribs.push(c);chi2+=c}
+    const df=k-1,pval=chiPval(chi2,df),crit=chiInv(alpha,df),reject=pval<=alpha;
+
+    div.innerHTML=`
+      <div class="stat-row">
+        ${[{v:chi2.toFixed(4),l:'χ²'},{v:df,l:'gl'},{v:pval.toFixed(4),l:'valor-p'},{v:crit.toFixed(4),l:'χ²α'},{v:n,l:'n'}].map(s=>`<div class="stat"><div class="v">${s.v}</div><div class="l">${s.l}</div></div>`).join('')}
+      </div>
+      <div id="${cid}_pb"></div>
+      <div class="verdict ${reject?'R':'F'}">${reject?`✗ Rechazar H₀: χ²=${chi2.toFixed(3)} ≥ χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)} ≤ α=${alpha}`:`✓ No rechazar H₀: χ²=${chi2.toFixed(3)} < χ²α=${crit.toFixed(3)}, valor-p=${pval.toFixed(4)} > α=${alpha}`}</div>
+      <ol class="steps">
+        <li>Frec. esperadas: ${es.map((e,i)=>categories[i]+': '+e.toFixed(2)).join(' | ')}</li>
+        <li>Contribuciones: ${contribs.map((c,i)=>categories[i]+': '+c.toFixed(4)).join(' | ')}</li>
+        <li>χ² = ${contribs.map(c=>c.toFixed(4)).join(' + ')} = <strong>${chi2.toFixed(4)}</strong></li>
+        <li>gl=${df}, χ²α(${alpha},${df})=${crit.toFixed(4)}, valor-p=${pval.toFixed(4)}</li>
+        <li class="verdict ${reject?'R':'F'}" style="padding-left:2.4rem">${reject?'Rechazar H₀':'No rechazar H₀'}</li>
+      </ol>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Observadas vs Esperadas</h4><canvas id="${cid}_c1"></canvas></div>
+        <div class="chart-wrap"><h4>Contribución a χ²</h4><canvas id="${cid}_c2"></canvas></div>
+      </div>
+      <div class="chart-wrap"><h4>Curva χ² con región de rechazo</h4><canvas id="${cid}_c3" style="max-height:210px"></canvas></div>`;
+
+    pvalBar(`${cid}_pb`,pval,alpha);
+
+    setTimeout(()=>{
+      new Chart($(`${cid}_c1`),{type:'bar',data:{labels:categories,datasets:[
+        {label:'Observada',data:f,backgroundColor:COLORS.slice(0,k),borderWidth:0},
+        {label:'Esperada',data:es.map(e=>+e.toFixed(2)),backgroundColor:COLORSLT.slice(0,k),borderColor:COLORS.slice(0,k),borderWidth:2}
+      ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+
+      new Chart($(`${cid}_c2`),{type:'bar',data:{labels:categories,datasets:[
+        {label:'(f−e)²/e',data:contribs.map(c=>+c.toFixed(4)),backgroundColor:contribs.map(c=>c>1?'rgba(200,65,10,.8)':'rgba(200,65,10,.35)'),borderWidth:0}
+      ]},options:{responsive:true,plugins:{legend:{labels:{font:{size:10}}}},scales:{x:{ticks:{font:{size:10}}},y:{ticks:{font:{size:10}}}}}});
+
+      drawCurve(`${cid}_c3`,df,chi2,alpha);
+    },100);
+
+  } else if(type==='independencia'){
+    const {rowNames,colNames,f,alpha}=cfg;
+    const rows=rowNames.length,cols=colNames.length;
+
+    div.innerHTML=`
+      <div class="stat-row" id="${cid}_stats"></div>
+      <div id="${cid}_pb"></div>
+      <div id="${cid}_vd"></div>
+      <div id="${cid}_ct"></div>
+      <ol class="steps" id="${cid}_st"></ol>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Observadas vs Esperadas por celda</h4><canvas id="${cid}_c1"></canvas></div>
+        <div class="chart-wrap"><h4>Contribución a χ² por celda</h4><canvas id="${cid}_c2"></canvas></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-wrap"><h4>Curva χ² con región de rechazo</h4><canvas id="${cid}_c3" style="max-height:210px"></canvas></div>
+        <div class="chart-wrap"><h4>Frecuencias por fila (apiladas)</h4><canvas id="${cid}_c4" style="max-height:210px"></canvas></div>
+      </div>`;
+
+    _solveInd(f,rowNames,colNames,alpha,null,`${cid}_pb`,`${cid}_vd`,`${cid}_ct`,`${cid}_st`,`${cid}_c1`,`${cid}_c2`,`${cid}_c3`,`${cid}_c4`);
+
+    // Populate stats manually since rid is null
+    const rowTot=f.map(r=>r.reduce((a,b)=>a+b,0));
+    const colTot=[];for(let j=0;j<cols;j++){let s=0;for(let i=0;i<rows;i++)s+=f[i][j];colTot.push(s)}
+    const n=rowTot.reduce((a,b)=>a+b,0);
+    const e=[];let chi2=0;
+    for(let i=0;i<rows;i++){e.push([]);for(let j=0;j<cols;j++){const eij=rowTot[i]*colTot[j]/n;e[i].push(eij);chi2+=(f[i][j]-eij)**2/eij;}}
+    const df=(rows-1)*(cols-1),pval=chiPval(chi2,df),crit=chiInv(alpha,df);
+    $(`${cid}_stats`).innerHTML=[
+      {v:chi2.toFixed(4),l:'χ²'},{v:df,l:`gl=(${rows}-1)(${cols}-1)`},
+      {v:pval.toFixed(4),l:'valor-p'},{v:crit.toFixed(4),l:`χ²α`},{v:n,l:'n'}
+    ].map(s=>`<div class="stat"><div class="v">${s.v}</div><div class="l">${s.l}</div></div>`).join('');
+  }
+}
+
+// ===================== CHI TABLE =====================
+function renderChiTable(){
+  const hlgl=parseInt($('tgl').value)||2,hla=parseFloat($('talpha').value)||0.05;
+  const alphas=[0.10,0.05,0.025,0.01,0.005];
+  let h=`<thead><tr><th>gl</th>`;
+  alphas.forEach(a=>h+=`<th>α = ${a}</th>`);
+  h+=`</tr></thead><tbody>`;
+  for(let df=1;df<=30;df++){
+    const isHL=df===hlgl;
+    h+=`<tr${isHL?' class="hl"':''}>`;
+    h+=`<td>${df}</td>`;
+    alphas.forEach(a=>{
+      const v=chiInv(a,df),isHLcell=isHL&&Math.abs(a-hla)<1e-9;
+      h+=`<td${isHLcell?' style="background:#fde68a;font-weight:700;color:#92400e"':''}>${v.toFixed(3)}</td>`;
+    });
+    h+=`</tr>`;
+  }
+  h+=`</tbody>`;
+  $('chitbl').innerHTML=h;
+}
+
+function updateChiCurve(){
+  const df=parseInt($('vgl').value)||2,chiObs=parseFloat($('vchi').value)||1,alpha=parseFloat($('valpha').value)||0.05;
+  const pval=chiPval(chiObs,df),crit=chiInv(alpha,df),reject=pval<=alpha;
+  $('curveStats').innerHTML=[
+    {v:chiObs,l:'χ² observado'},{v:df,l:'gl'},{v:pval.toFixed(4),l:'valor-p'},
+    {v:crit.toFixed(4),l:`χ²α (α=${alpha})`},{v:reject?'Rechazar H₀':'No rechazar',l:'Decisión'}
+  ].map(s=>`<div class="stat"><div class="v">${s.v}</div><div class="l">${s.l}</div></div>`).join('');
+  drawCurve('chiCurve',df,chiObs,alpha);
+}
+
+// ===================== NAV =====================
+document.getElementById('nav').addEventListener('click',e=>{
+  if(!e.target.dataset.tab)return;
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  e.target.classList.add('active');
+  $(e.target.dataset.tab).classList.add('active');
+});
+
+// ===================== INIT =====================
+buildBondadTable();
+buildIndTable();
+renderChiTable();
+updateChiCurve();
+</script>
+</body>
+</html>
